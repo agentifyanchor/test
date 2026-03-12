@@ -1,0 +1,37 @@
+[
+  {
+    "question": "Affiche tous les utilisateurs",
+    "expected_sql": "SELECT * FROM users;",
+    "category": "Basic"
+  },
+  {
+    "question": "Donne moi le nom et le prix de tous les produits Electronics",
+    "expected_sql": "SELECT name, price FROM products WHERE category = 'Electronics';",
+    "category": "Filter"
+  },
+  {
+    "question": "Quel est le montant total de toutes les commandes ?",
+    "expected_sql": "SELECT SUM(total_amount) FROM orders;",
+    "category": "Aggregation"
+  },
+  {
+    "question": "Liste les utilisateurs qui ont passé au moins une commande",
+    "expected_sql": "SELECT DISTINCT u.username FROM users u JOIN orders o ON u.id = o.user_id;",
+    "category": "Join"
+  },
+  {
+    "question": "Quels produits sont bientôt en rupture de stock (moins de 5 unités) ?",
+    "expected_sql": "SELECT name, stock_quantity FROM products WHERE stock_quantity < 5;",
+    "category": "Filter"
+  },
+  {
+    "question": "Affiche les 3 derniers produits ajoutés",
+    "expected_sql": "SELECT * FROM products ORDER BY id DESC LIMIT 3;",
+    "category": "Sorting"
+  },
+  {
+    "question": "Combien d'utilisateurs avons-nous ?",
+    "expected_sql": "SELECT COUNT(*) FROM users;",
+    "category": "Aggregation"
+  }
+]

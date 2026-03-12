@@ -1,0 +1,67 @@
+name: Test SQL Agent
+
+on: [push, pull_request]
+
+jobs:
+  test-agent:
+    runs-on: ubuntu-latest
+    
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_DB: agent_db
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v3
+        with:
+          dotnet-version: '8.0.x'
+      
+      - name: Restore and Build Agent
+        run: |
+          cd agent
+          dotnet restore
+          dotnet build --configuration Release
+      
+      - name: Setup Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+          
+      - name: Install Python dependencies
+        run: pip install -r training/requirements.txt
+        
+      - name: Initialize Database Schema
+        run: |
+          sudo apt-get update && sudo apt-get install -y postgresql-client
+          PGPASSWORD=password psql -h localhost -U postgres -d agent_db -f tests/fixtures/schema.sql
+        
+      - name: Start Agent in Background
+        run: |
+          cd agent
+          dotnet run --no-build --configuration Release --urls "http://localhost:5099" &
+          sleep 15
+        env:
+          Groq__ApiKey: ${{ secrets.GROQ_API_KEY }}
+          ConnectionStrings__DefaultConnection: "Host=localhost;Database=agent_db;Username=postgres;Password=password"
+          
+      - name: Run PromptPex Validation
+        run: python training/validation.py
+        env:
+          API_URL: "http://localhost:5099/api/query"
+          
+      - name: Report Status
+        if: always()
+        run: echo "Tests terminés."
